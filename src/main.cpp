@@ -33,6 +33,9 @@ int main() {
         if(listen(sock.getSockfd(), BACKLOG) < 0) { // listen() tells the socket to start listening for incoming connections
             throw(std::runtime_error("listen failed"));
         }
+
+        Socket client( accept( sock.getSockfd() , nullptr, nullptr) ); // accept() waits for a connection, and returns a new socket for that connection
+        std::cout << "someone connected!\n"; // nc 127.0.0.1 5555 for test in a seperate terminal window
     } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << "\n";
         freeaddrinfo(result); // free the allocated memory before exiting

@@ -6,9 +6,13 @@
 class Socket {
 public:
     Socket(addrinfo* result);
+    explicit Socket(int fd);
     ~Socket();
-    Socket& operator=(int fd) = delete; // Prevent assignment from an int to a Socket object
+    Socket(const Socket&) = delete;
+    Socket& operator=(const Socket&) = delete;
     int getSockfd() const; // Getter for the socket's file descriptor
+    static constexpr int ON = 1; // some old functions need this to turn on options because they only accept addresses like SO_REUSEADDR
+    static constexpr int OFF = 0; // same reason
     
 private:
     int sockfd; //socket's file descriptor

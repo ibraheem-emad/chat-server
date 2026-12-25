@@ -5,8 +5,9 @@
 Socket::Socket(addrinfo* result) {
     // Create a socket using the address information
     sockfd = socket(result->ai_family, result->ai_socktype, result->ai_protocol);
-    if (sockfd < 0)
-        throw(std::runtime_error("socket creation failed"));
+    if (sockfd < 0) throw(std::runtime_error("socket creation failed"));
+
+    setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR, &ON, sizeof(int)); // Allow the socket to be reused immediately after the program exits
 
     // Give the socket its address: "this socket answers at 127.0.0.1:5555", Returns 0 if it worked, -1 if not
     if (bind(sockfd, result->ai_addr, result->ai_addrlen) < 0) 
@@ -14,6 +15,12 @@ Socket::Socket(addrinfo* result) {
         close(sockfd); // Close the socket if bind fails
         throw(std::runtime_error("bind failed"));
     }
+}
+
+// creates a socket for other user connrcting with us, accept() returns a new file descriptor for that connection
+Socket::Socket(int fd){ 
+    sockfd = fd;
+    if (sockfd < 0) throw(std::runtime_error("invalid socket"));
 }
 
 Socket::~Socket() {

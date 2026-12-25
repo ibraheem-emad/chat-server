@@ -4,4 +4,4 @@ project(chat-server CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_executable(chat_server src/main.cpp)
+add_executable(chat_server src/main.cpp src/Socket.cpp)

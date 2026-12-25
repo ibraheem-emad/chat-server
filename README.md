@@ -13,6 +13,7 @@ It is a server only: you connect with a terminal tool such as `nc`.
 - [ ] Clean handling of disconnects and bad input
 - [ ] Automated tests with pytest
 - [ ] Automatic builds with GitHub Actions
+- [ ] Native windows support through winsock library
 
 ## Requirements
 

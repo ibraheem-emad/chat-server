@@ -9,7 +9,7 @@ Socket::Socket(addrinfo* result) {
 
     setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR, &ON, sizeof(int)); // Allow the socket to be reused immediately after the program exits
 
-    // Give the socket its address: "this socket answers at 127.0.0.1:5555", Returns 0 if it worked, -1 if not
+    // Give the socket its address: "this socket answers at the given address", Returns 0 if it worked, -1 if not
     if (bind(sockfd, result->ai_addr, result->ai_addrlen) < 0) 
     {
         close(sockfd); // Close the socket if bind fails

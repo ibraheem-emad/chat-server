@@ -3,6 +3,8 @@
 #include <sys/socket.h>  // AF_INET, SOCK_STREAM
 #include <netdb.h>       // getaddrinfo, freeaddrinfo, gai_strerror, addrinfo
 #include "Socket.hpp"
+#include <string>
+#include <string_view>
 
 int main() {
     
@@ -13,6 +15,7 @@ int main() {
     addrinfo hints{};                 // Prepare a "hints" structure to tell Linux what we want
     hints.ai_family = AF_INET;        // IPv4, like 127.0.0.1 (AF_INET6 = IPv6, like ::1)
     hints.ai_socktype = SOCK_STREAM;  // reliable slow connection(TCP) (SOCK_DGRAM = UDP, faster but can lose messages)
+    std::string buffer(1024, '\0');   // buffer to hold received data from recv
 
     // an empty pointer function getaddrinfo will point it at the answer
     addrinfo* result = nullptr;
@@ -30,12 +33,29 @@ int main() {
     try {
         Socket sock(result);
         std::cout << "socket created and bound successfully!!!\n";
+        
         if(listen(sock.getSockfd(), BACKLOG) < 0) { // listen() tells the socket to start listening for incoming connections
             throw(std::runtime_error("listen failed"));
         }
 
         Socket client( accept( sock.getSockfd() , nullptr, nullptr) ); // accept() waits for a connection, and returns a new socket for that connection
         std::cout << "someone connected!\n"; // nc 127.0.0.1 5555 for test in a seperate terminal window
+
+        while(1){
+
+            ssize_t received = recv(client.getSockfd(), buffer.data(), buffer.length(), 0);      // recv() waits for data to be sent to the socket, recived stores the number of bytes received
+            if (received == -1) throw(std::runtime_error("recv failed")); // error
+            else if (received == 0) { // connection closed by the client
+                std::cout << "client disconnected\n";
+                break;
+            }
+            std::cout << "received data: " << std::string_view(buffer.data(), received); // print the received data only
+
+
+            ssize_t sent = send(client.getSockfd(), buffer.data(), received, 0); // send() sends data to the socket, sent stores the number of bytes sent
+            if (sent == -1) throw(std::runtime_error("send failed"));
+        }
+
     } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << "\n";
         freeaddrinfo(result); // free the allocated memory before exiting

@@ -2,12 +2,12 @@
 
 A multi-client TCP chat server in C++ for Linux. Work in progress.
 
-network programming, multithreading and automated testing practice project.
+A practice project for Linux system programming, networking, multithreading and automated testing.
 It is a server only: you connect with a terminal tool such as `nc`.
 
 ## Planned features
 
-- [ ] Echo server for one client
+- [x] Echo server for one client
 - [ ] Many clients at once
 - [ ] Usernames, chat rooms and private messages
 - [ ] Clean handling of disconnects and bad input

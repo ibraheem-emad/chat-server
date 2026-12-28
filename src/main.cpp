@@ -15,12 +15,12 @@ constexpr const char* IP = "127.0.0.1";  // the IP address to bind to
 constexpr const char* PORT = "5555";     // the port to bind to
 constexpr int BACKLOG = 20;              // how many connections can wait to be accepted
 
-void serveClient(Client* client, std::vector<std::unique_ptr<Client>>& clients, std::mutex& clients_mtx) {
-    client->receiveText();                       // waits until this person leaves
+void serveClient(std::shared_ptr<Client> client, std::vector<std::shared_ptr<Client>>& clients, std::mutex& clients_mtx) {
+    client->receiveText(clients, clients_mtx);                // waits until this person leaves
 
     std::lock_guard lock(clients_mtx);           // take the key
-    for (int i = 0; i < clients.size(); i++) {
-    if (clients[i].get() == client) {            // is this the one who left?
+    for (std::size_t i = 0; i < clients.size(); i++) {
+    if (clients[i] == client) {                  // is this the one who left?
         clients.erase(clients.begin() + i);      // remove number i
         break;
     }
@@ -53,18 +53,18 @@ int main() {
         }
 
         std::vector<std::thread> threads;
-        std::vector<std::unique_ptr<Client>> clients;
+        std::vector<std::shared_ptr<Client>> clients;
         std::mutex clients_mtx;
 
         while(1) {
-            Client temp_client(Socket(accept( sock.getSockfd() , nullptr, nullptr)));                            // accept() waits for a connection, and returns a new socket for that connection
+            std::shared_ptr<Client> client = std::make_shared<Client>(Socket(accept(sock.getSockfd(), nullptr, nullptr)));
             {
                 std::lock_guard lock(clients_mtx);
-                clients.push_back(std::make_unique<Client>(std::move(temp_client)));
-                threads.push_back(std::thread(serveClient, clients.back().get(), std::ref(clients), std::ref(clients_mtx))); // move the client socket into a thread to be proccessed on its own and letting other clients connect to the server
+                clients.push_back(client);
+                threads.push_back(std::thread(serveClient, client, std::ref(clients), std::ref(clients_mtx)));
             }
-            std::cout << "someone connected!\n";                                                                 // nc 127.0.0.1 5555 for test in a seperate terminal window
-        }                                                                       
+            std::cout << "someone connected!\n";
+        }                                                                 
 
     } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << "\n";

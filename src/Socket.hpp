@@ -1,6 +1,5 @@
 #pragma once
 
-#include <sys/socket.h>
 #include <netdb.h>
 
 class Socket {
@@ -11,8 +10,8 @@ public:
     Socket(Socket&& other) noexcept;
     Socket(const Socket&) = delete;
     Socket& operator=(const Socket&) = delete;
-    int getSockfd() const; // Getter for the socket's file descriptor
-    static constexpr int ON = 1; // some old functions need this to turn on options because they only accept addresses like SO_REUSEADDR
+    int getSockfd() const;
+    static constexpr int ON = 1;  // some old functions need this to turn on options because they only accept addresses like SO_REUSEADDR
     static constexpr int OFF = 0; // same reason
     
 private:

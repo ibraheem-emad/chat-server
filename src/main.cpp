@@ -3,43 +3,31 @@
 #include <sys/socket.h>  // AF_INET, SOCK_STREAM
 #include <netdb.h>       // getaddrinfo, freeaddrinfo, gai_strerror, addrinfo
 #include "Socket.hpp"
-#include <string>
-#include <string_view>
 #include <thread>
 #include <vector>
+#include "Client.hpp"
+#include <memory>
+#include <mutex>
+#include <functional>
+#include <utility>
 
 constexpr const char* IP = "127.0.0.1";  // the IP address to bind to
 constexpr const char* PORT = "5555";     // the port to bind to
 constexpr int BACKLOG = 20;              // how many connections can wait to be accepted
 
-void sender(int sockfd, std::string_view buffer) {
-    ssize_t sent = send(sockfd, buffer.data(), buffer.length(), 0);                              // send() sends data to the socket, sent stores the number of bytes sent
-    if (sent == -1) throw(std::runtime_error("send failed"));
-}
+void serveClient(Client* client, std::vector<std::unique_ptr<Client>>& clients, std::mutex& clients_mtx) {
+    client->receiveText();                       // waits until this person leaves
 
-void receiver(Socket sock) {
-    try {
-        while(1) {
-            std::string buffer(1024, '\0');                                                      // buffer to hold received data from recv()
-            ssize_t received = recv(sock.getSockfd(), buffer.data(), buffer.length(), 0);        // recv() waits for data to be sent to the socket, recived stores the number of bytes received
-            if (received == -1) throw(std::runtime_error("recv failed"));                        // error case
-            else if (received == 0) {                                                            // connection closed by the client
-                std::cout << "client disconnected\n";
-                break;
-            }
-            std::cout << "received data: " << std::string_view(buffer.data(), received);         // print the received data only
-
-
-            sender(sock.getSockfd(), std::string_view(buffer.data(), received));                 // send the received data back to the client
-        }
-    } catch (const std::exception& e) {
-        std::cerr << "Error in receiver: " << e.what() << "\n";
+    std::lock_guard lock(clients_mtx);           // take the key
+    for (int i = 0; i < clients.size(); i++) {
+    if (clients[i].get() == client) {            // is this the one who left?
+        clients.erase(clients.begin() + i);      // remove number i
+        break;
     }
+}
 }
 
 int main() {
-
-    
 
     addrinfo hints{};                        // Prepare a "hints" structure to tell Linux what we want
     hints.ai_family = AF_INET;               // IPv4, like 127.0.0.1 (AF_INET6 = IPv6, like ::1)
@@ -65,11 +53,17 @@ int main() {
         }
 
         std::vector<std::thread> threads;
+        std::vector<std::unique_ptr<Client>> clients;
+        std::mutex clients_mtx;
 
         while(1) {
-            Socket client( accept( sock.getSockfd() , nullptr, nullptr) );   // accept() waits for a connection, and returns a new socket for that connection
-            std::cout << "someone connected!\n";                             // nc 127.0.0.1 5555 for test in a seperate terminal window
-            threads.push_back(std::thread(receiver, std::move(client)));     // move the client socket into a thread to be proccessed on its own and letting other clients connect to the server
+            Client temp_client(Socket(accept( sock.getSockfd() , nullptr, nullptr)));                            // accept() waits for a connection, and returns a new socket for that connection
+            {
+                std::lock_guard lock(clients_mtx);
+                clients.push_back(std::make_unique<Client>(std::move(temp_client)));
+                threads.push_back(std::thread(serveClient, clients.back().get(), std::ref(clients), std::ref(clients_mtx))); // move the client socket into a thread to be proccessed on its own and letting other clients connect to the server
+            }
+            std::cout << "someone connected!\n";                                                                 // nc 127.0.0.1 5555 for test in a seperate terminal window
         }                                                                       
 
     } catch (const std::exception& e) {

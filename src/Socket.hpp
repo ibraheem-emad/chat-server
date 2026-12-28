@@ -8,6 +8,7 @@ public:
     Socket(addrinfo* result);
     explicit Socket(int fd);
     ~Socket();
+    Socket(Socket&& other) noexcept;
     Socket(const Socket&) = delete;
     Socket& operator=(const Socket&) = delete;
     int getSockfd() const; // Getter for the socket's file descriptor

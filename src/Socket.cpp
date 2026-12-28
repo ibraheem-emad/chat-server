@@ -25,7 +25,12 @@ Socket::Socket(int fd){
 
 Socket::~Socket() {
     // Close the socket when the object is destroyed
-    close(sockfd);
+    if (sockfd != -1) close(sockfd);
+}
+
+Socket::Socket(Socket&& other) noexcept {
+    sockfd = other.sockfd;
+    other.sockfd = -1;
 }
 
 int Socket::getSockfd() const { return sockfd; }

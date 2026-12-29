@@ -15,7 +15,7 @@ constexpr const char* IP = "127.0.0.1";  // the IP address to bind to
 constexpr const char* PORT = "5555";     // the port to bind to
 constexpr int BACKLOG = 20;              // how many connections can wait to be accepted
 
-void serveClient(std::shared_ptr<Client> client, std::vector<std::shared_ptr<Client>>& clients, std::mutex& clients_mtx, std::vector<std::thread::id>& joinable_threads, std::mutex& joinable_mtx) { //I'm flying, Jack!
+void serveClient(std::shared_ptr<Client> client, std::vector<std::shared_ptr<Client>>& clients, std::mutex& clients_mtx, std::vector<std::thread::id>& joinable_threads, std::mutex& joinable_mtx) { // I'm flying Jack!
     client->receiveText(clients, clients_mtx);                // waits until this person leaves
 
     std::unique_lock joinable_lock(joinable_mtx);

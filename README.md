@@ -8,7 +8,7 @@ It is a server only: you connect with a terminal tool such as `nc`.
 ## Planned features
 
 - [x] Echo server for one client
-- [ ] Many clients at once
+- [x] Many clients at once
 - [ ] Usernames, chat rooms and private messages
 - [ ] Clean handling of disconnects and bad input
 - [ ] Automated tests with pytest

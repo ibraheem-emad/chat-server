@@ -15,17 +15,23 @@ constexpr const char* IP = "127.0.0.1";  // the IP address to bind to
 constexpr const char* PORT = "5555";     // the port to bind to
 constexpr int BACKLOG = 20;              // how many connections can wait to be accepted
 
-void serveClient(std::shared_ptr<Client> client, std::vector<std::shared_ptr<Client>>& clients, std::mutex& clients_mtx) {
+void serveClient(std::shared_ptr<Client> client, std::vector<std::shared_ptr<Client>>& clients, std::mutex& clients_mtx, std::vector<std::thread::id>& joinable_threads, std::mutex& joinable_mtx) { //I'm flying, Jack!
     client->receiveText(clients, clients_mtx);                // waits until this person leaves
 
-    std::lock_guard lock(clients_mtx);           // take the key
+    std::unique_lock joinable_lock(joinable_mtx);
+    joinable_threads.push_back(std::this_thread::get_id());
+    joinable_lock.unlock();
+
+    std::lock_guard clients_lock(clients_mtx);
+
     for (std::size_t i = 0; i < clients.size(); i++) {
-    if (clients[i] == client) {                  // is this the one who left?
-        clients.erase(clients.begin() + i);      // remove number i
-        break;
+        if (clients[i] == client) {                  // is this the one who left?
+            clients.erase(clients.begin() + i);      // remove number i
+            break;
+        }
     }
 }
-}
+
 
 int main() {
 
@@ -54,16 +60,31 @@ int main() {
 
         std::vector<std::thread> threads;
         std::vector<std::shared_ptr<Client>> clients;
+        std::vector<std::thread::id> joinable_threads;
         std::mutex clients_mtx;
+        std::mutex joinable_mtx;
 
         while(1) {
             std::shared_ptr<Client> client = std::make_shared<Client>(Socket(accept(sock.getSockfd(), nullptr, nullptr)));
             {
                 std::lock_guard lock(clients_mtx);
                 clients.push_back(client);
-                threads.push_back(std::thread(serveClient, client, std::ref(clients), std::ref(clients_mtx)));
+                threads.push_back(std::thread(serveClient, client, std::ref(clients), std::ref(clients_mtx), std::ref(joinable_threads), std::ref(joinable_mtx)));
             }
             std::cout << "someone connected!\n";
+            
+            std::lock_guard joinable_lock(joinable_mtx);
+            for(std::thread::id j : joinable_threads)
+                for(std::size_t t{0}; t < threads.size(); t++)
+                    if(j == threads[t].get_id())
+                    {
+                        threads[t].join();
+                        threads.erase(threads.begin() + t);
+                        std::cout << "joined a thread, " << threads.size() << " left\n";
+                        break;
+                    }
+            joinable_threads.clear();
+
         }                                                                 
 
     } catch (const std::exception& e) {

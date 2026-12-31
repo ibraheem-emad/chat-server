@@ -35,7 +35,7 @@ std::pair<std::string, std::string> Client::parseLine(std::string_view line){
         return {std::string(line), ""};
 
     std::string command {line.substr(0, space)};
-    std::string text {line.substr(space + 1)};        
+    std::string text {line.substr(space + 1)};
     return {command, text};
 }
 
@@ -78,6 +78,7 @@ bool Client::processLine(std::string_view line, std::vector<std::shared_ptr<Clie
 
     if(line.empty()) return true;           // they only pressed Enter, keep listening
     auto [command, text] = parseLine(line); // std::pair
+    for(char& c : command) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c))); // force the command to be all capitals
     if(command == "MSG")
     {
         std::unique_lock msg_lock(msg_mtx, std::defer_lock);

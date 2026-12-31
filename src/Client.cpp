@@ -12,6 +12,22 @@ std::string Client::getUsername() { return username;}
 std::string Client::getRoom() { return room; }
 void Client::setRoom(std::string room) { this->room = room; }
 
+void Client::announceLeave(std::vector<std::shared_ptr<Client>>& clients, std::mutex& clients_mtx){
+
+    if(username.empty()) return;
+    std::unique_lock clients_lock(clients_mtx);
+    std::vector<std::shared_ptr<Client>> copy;
+    for(std::shared_ptr<Client> client : clients) if(client.get() != this && this->room == client->room) copy.push_back(client);
+    clients_lock.unlock();
+    std::string quit_announce = username + " has left :(\n";
+    for(std::shared_ptr<Client> client : copy){
+        std::lock_guard client_msg_lock(client->msg_mtx);
+        ssize_t sent = send(client->getSockfd(), quit_announce.data(), quit_announce.length(), MSG_NOSIGNAL);    // send() sends data to the given fd, sent stores the number of bytes sent
+        if (sent == -1) continue;
+    }
+
+}
+
 std::pair<std::string, std::string> Client::parseLine(std::string_view line){
 
     std::size_t space = line.find(' ');
@@ -60,6 +76,7 @@ void Client::receiveText(std::vector<std::shared_ptr<Client>>& clients, std::mut
 
 bool Client::processLine(std::string_view line, std::vector<std::shared_ptr<Client>>& clients, std::mutex& clients_mtx) { // true return == keep receiving, flase return = QUIT command detected
 
+    if(line.empty()) return true;           // they only pressed Enter, keep listening
     auto [command, text] = parseLine(line); // std::pair
     if(command == "MSG")
     {

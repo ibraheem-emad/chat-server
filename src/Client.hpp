@@ -20,7 +20,7 @@ public:
     std::pair<std::string, std::string> parseLine(std::string_view line);
     std::string getRoom();
     void setRoom(std::string room);
-
+    void announceLeave(std::vector<std::shared_ptr<Client>>& clients, std::mutex& clients_mtx);
     
 private:
     Socket socket;

@@ -1,3 +1,8 @@
+# Chat server protocol
+
+Every message is one line of text ending in `\n`, at most 1024 bytes, names are 1 to 16 letters, digits or underscores.
+New users enter the room `lobby`.
+
 ## Commands
 
 | Client sends   | Client gets                   | Others get                               |
@@ -6,7 +11,7 @@
 | `JOIN games`   | `you have joined room: games` | People in games: `sara have joined this room` |
 | `MSG hello`    | nothing                       | People in the room: `sara(games): hello` |
 | `PRIV omar hi` | nothing                       | Only omar: `sara(PRIV): hi`              |
-| `QUIT`         | `goodbye sara`                | nothing                                  |
+| `QUIT`         | `goodbye sara`                | `sara has left :(`                                  |
 
 ## Errors
 

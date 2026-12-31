@@ -9,8 +9,8 @@ It is a server only: you connect with a terminal tool such as `nc`.
 
 - [x] Echo server for one client
 - [x] Many clients at once
-- [ ] Usernames, chat rooms and private messages
-- [ ] Clean handling of disconnects and bad input
+- [x] Usernames, chat rooms and private messages
+- [x] Clean handling of disconnects and bad input
 - [ ] Automated tests with pytest
 - [ ] Automatic builds with GitHub Actions
 - [ ] Native windows support through winsock library
@@ -42,3 +42,8 @@ cmake --build build
 ```
 ./build/chat_server
 ```
+
+## Special thanks to
+
+- [Beej's Guide to Network Programming](https://beej.us/guide/bgnet/)
+- [LearnCpp](https://www.learncpp.com/)

@@ -22,7 +22,7 @@ void Client::announceLeave(std::vector<std::shared_ptr<Client>>& clients, std::m
     std::string quit_announce = username + " has left :(\n";
     for(std::shared_ptr<Client> client : copy){
         std::lock_guard client_msg_lock(client->msg_mtx);
-        ssize_t sent = send(client->getSockfd(), quit_announce.data(), quit_announce.length(), MSG_NOSIGNAL);    // send() sends data to the given fd, sent stores the number of bytes sent
+        ssize_t sent = send(client->getSockfd(), quit_announce.data(), quit_announce.length(), MSG_NOSIGNAL | MSG_DONTWAIT);    // send() sends data to the given fd, sent stores the number of bytes sent
         if (sent == -1) continue;
     }
 
@@ -65,7 +65,7 @@ void Client::receiveText(std::vector<std::shared_ptr<Client>>& clients, std::mut
             if (pending.length() > 1024) {                      // too long and still no \n
                 std::string long_msg = "(ERR) The line is over 1024 characters limit\n";
                 std::lock_guard msg_lock(msg_mtx);
-                send(getSockfd(), long_msg.data(), long_msg.length(), MSG_NOSIGNAL);
+                send(getSockfd(), long_msg.data(), long_msg.length(), MSG_NOSIGNAL | MSG_DONTWAIT);
                 return;                                         // thy who limit test my trash code shall get kicked
             }
         }
@@ -85,7 +85,7 @@ bool Client::processLine(std::string_view line, std::vector<std::shared_ptr<Clie
         std::string err_msg = "(ERR) Choose a username with 'NAME' first\n";
         if(username.empty()) { 
             msg_lock.lock();
-            send(getSockfd(), err_msg.data() , err_msg.length(), MSG_NOSIGNAL);
+            send(getSockfd(), err_msg.data() , err_msg.length(), MSG_NOSIGNAL | MSG_DONTWAIT);
             return true;
         }
 
@@ -98,7 +98,7 @@ bool Client::processLine(std::string_view line, std::vector<std::shared_ptr<Clie
         clients_lock.unlock();
         for(std::shared_ptr<Client> client : copy){                                                // send message to every client 
             std::lock_guard client_msg_lock(client->msg_mtx);
-            ssize_t sent = send(client->getSockfd(), text.data(), text.length(), MSG_NOSIGNAL);    // send() sends data to the given fd, sent stores the number of bytes sent
+            ssize_t sent = send(client->getSockfd(), text.data(), text.length(), MSG_NOSIGNAL | MSG_DONTWAIT);    // send() sends data to the given fd, sent stores the number of bytes sent
             if (sent == -1) continue;
         }
         return true;
@@ -110,7 +110,7 @@ bool Client::processLine(std::string_view line, std::vector<std::shared_ptr<Clie
         for(char c : text) if(!std::isalnum(static_cast<unsigned char>(c)) && !(c == '_')) {validChars = false; break;}
         if(text.empty() || text.length() > 16 || !validChars) {
             msg_lock.lock();
-            send(getSockfd(), err_msg.data() , err_msg.length(), MSG_NOSIGNAL);
+            send(getSockfd(), err_msg.data() , err_msg.length(), MSG_NOSIGNAL | MSG_DONTWAIT);
             return true; 
         }
 
@@ -121,14 +121,14 @@ bool Client::processLine(std::string_view line, std::vector<std::shared_ptr<Clie
             {
                 clients_lock.unlock();
                 msg_lock.lock();
-                send(getSockfd(), err_msg.data() , err_msg.length(), MSG_NOSIGNAL);
+                send(getSockfd(), err_msg.data() , err_msg.length(), MSG_NOSIGNAL | MSG_DONTWAIT);
                 return true;
             }
         username = text;
         clients_lock.unlock();
         std::string success_msg = "your username is: " + text + "\n";
         msg_lock.lock();
-        send(getSockfd(), success_msg.data() , success_msg.length(), MSG_NOSIGNAL);
+        send(getSockfd(), success_msg.data() , success_msg.length(), MSG_NOSIGNAL | MSG_DONTWAIT);
         return true;
 
     } else if(command == "PRIV"){
@@ -136,7 +136,7 @@ bool Client::processLine(std::string_view line, std::vector<std::shared_ptr<Clie
         std::string err_msg = "(ERR) Choose a username with 'NAME' first\n";
         if(username.empty()) {
             msg_lock.lock();
-            send(getSockfd(), err_msg.data() , err_msg.length(), MSG_NOSIGNAL);
+            send(getSockfd(), err_msg.data() , err_msg.length(), MSG_NOSIGNAL | MSG_DONTWAIT);
             return true;
         }
         auto [target, message] = parseLine(text);
@@ -149,20 +149,20 @@ bool Client::processLine(std::string_view line, std::vector<std::shared_ptr<Clie
             if(client->getUsername() == target) {
                 clients_lock.unlock();
                 std::lock_guard client_msg_lock(client->msg_mtx);
-                send(client->getSockfd(), message.data(), message.length(), MSG_NOSIGNAL);
+                send(client->getSockfd(), message.data(), message.length(), MSG_NOSIGNAL | MSG_DONTWAIT);
                 return true;
             }
         clients_lock.unlock();
         err_msg = "(ERR) no user with this username\n";
         msg_lock.lock();
-        send(getSockfd(), err_msg.data(), err_msg.length(), MSG_NOSIGNAL);
+        send(getSockfd(), err_msg.data(), err_msg.length(), MSG_NOSIGNAL | MSG_DONTWAIT);
         return true;
     } else if (command == "QUIT")
     {
         
         std::string quit_msg = "goodbye " + username + "\n";
         std::lock_guard msg_lock(msg_mtx);
-        send(getSockfd(), quit_msg.data(), quit_msg.length(), MSG_NOSIGNAL);
+        send(getSockfd(), quit_msg.data(), quit_msg.length(), MSG_NOSIGNAL | MSG_DONTWAIT);
         return false;
 
     } else if (command == "JOIN") {
@@ -171,7 +171,7 @@ bool Client::processLine(std::string_view line, std::vector<std::shared_ptr<Clie
         std::string err_msg = "(ERR) Choose a username with 'NAME' first\n";
         if(username.empty()) {
             msg_lock.lock();
-            send(getSockfd(), err_msg.data() , err_msg.length(), MSG_NOSIGNAL);
+            send(getSockfd(), err_msg.data() , err_msg.length(), MSG_NOSIGNAL | MSG_DONTWAIT);
             return true;
         }
         err_msg = "(ERR) Invalid room name\n";
@@ -179,7 +179,7 @@ bool Client::processLine(std::string_view line, std::vector<std::shared_ptr<Clie
         for(char c : text) if(!std::isalnum(static_cast<unsigned char>(c)) && !(c == '_')) {validChars = false; break;}
         if(text.empty() || text.length() > 16 || !validChars) {
             msg_lock.lock();
-            send(getSockfd(), err_msg.data() , err_msg.length(), MSG_NOSIGNAL);
+            send(getSockfd(), err_msg.data() , err_msg.length(), MSG_NOSIGNAL | MSG_DONTWAIT);
             return true; 
         }
 
@@ -192,13 +192,13 @@ bool Client::processLine(std::string_view line, std::vector<std::shared_ptr<Clie
 
         std::string success_msg = "you have joined room: " + text + "\n";
         msg_lock.lock();
-        send(getSockfd(), success_msg.data(), success_msg.length(), MSG_NOSIGNAL);
+        send(getSockfd(), success_msg.data(), success_msg.length(), MSG_NOSIGNAL | MSG_DONTWAIT);
         msg_lock.unlock();
 
         for(std::shared_ptr<Client> client : copy){
             std::string join_msg = username + " have joined this room\n";
             std::lock_guard client_msg_lock(client->msg_mtx);
-            ssize_t sent = send(client->getSockfd(), join_msg.data(), join_msg.length(), MSG_NOSIGNAL);
+            ssize_t sent = send(client->getSockfd(), join_msg.data(), join_msg.length(), MSG_NOSIGNAL | MSG_DONTWAIT);
             if (sent == -1) continue;
         }
         return true;
@@ -207,7 +207,7 @@ bool Client::processLine(std::string_view line, std::vector<std::shared_ptr<Clie
         
         std::string err_msg = "(ERR) the first word is not a known command\n";
         std::lock_guard msg_lock(msg_mtx);
-        send(getSockfd(), err_msg.data(), err_msg.length(), MSG_NOSIGNAL);
+        send(getSockfd(), err_msg.data(), err_msg.length(), MSG_NOSIGNAL | MSG_DONTWAIT);
         return true;
     }
 }
